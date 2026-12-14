@@ -1,58 +1,28 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Instrument_Serif, Geist_Mono } from "next/font/google";
-import Link from "next/link";
+import { Suspense } from "react";
 import Nav from "./nav";
-import ThemeToggle from "./theme-toggle";
-import AssistantWidget from "./assistant-widget";
-import { BRAND, TAGLINE } from "@/lib/brand";
 import "./globals.css";
 
-const instrumentSans = Instrument_Sans({ variable: "--font-instrument-sans", subsets: ["latin"] });
-const instrumentSerif = Instrument_Serif({ variable: "--font-instrument-serif", weight: "400", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: `${BRAND} — ${TAGLINE}`,
+  title: "Purchase Orders · Live Demo",
   description:
-    "A sanitized interactive demo of a private retail operations platform that converts POS inventory and sales exports into vendor purchase orders. All data is synthetic.",
+    "Interactive demo of a purchase-ordering system used daily by a two-store retail business. All data is made up.",
 };
-
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full">
-        <div className="top-banner">
-          Demo only — all products, vendors, scan codes, inventory, and sales shown are{" "}
-          <strong>synthetic</strong>. No real business data.
+    <html lang="en">
+      <body>
+        <div className="demo-banner">
+          Live demo with made-up data. Edits stay in your browser and reset when you refresh.
         </div>
-
-        <header className="app-header">
-          <div className="app-shell header-inner">
-            <div className="header-left">
-              <Link href="/" className="brand">
-                <span className="brand-mark">R</span>
-                <span>
-                  <span className="brand-name">{BRAND}</span>
-                  <span className="brand-tagline">{TAGLINE}</span>
-                </span>
-              </Link>
-              <ThemeToggle />
-            </div>
+        <header className="top">
+          <Suspense>
             <Nav />
-          </div>
+          </Suspense>
         </header>
-
-        <main className="app-shell py-8 sm:py-10">
-          {children}
+        <main>
+          <Suspense>{children}</Suspense>
         </main>
-
-        <AssistantWidget />
       </body>
     </html>
   );

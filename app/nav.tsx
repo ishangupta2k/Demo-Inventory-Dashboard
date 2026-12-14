@@ -1,34 +1,35 @@
-"use client"; // usePathname needs the browser -> Client Component
-
+"use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-
-const tabs = [
-  { href: "/", label: "Home" },
-  { href: "/demo", label: "Demo" },
-  { href: "/catalog", label: "Catalog" },
-  { href: "/vendors", label: "Vendors" },
-];
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { stores } from "@/lib/ordering.mjs";
 
 export default function Nav() {
-  const path = usePathname();
-
+  const path = usePathname(),
+    params = useSearchParams(),
+    router = useRouter();
+  const store = stores.includes(params.get("store") ?? "") ? params.get("store")! : stores[0];
+  const master = path.startsWith("/master-list");
   return (
-    <nav className="nav-tabs" aria-label="Primary">
-      {tabs.map((t) => {
-        const active = t.href === "/" ? path === "/" : path.startsWith(t.href);
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            className={
-              "nav-link " + (active ? "is-active" : "")
-            }
-          >
-            {t.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <select
+        className="store"
+        aria-label="Switch store"
+        value={store}
+        onChange={(e) => router.push((master ? "/master-list" : "/") + "?store=" + e.target.value)}
+      >
+        {stores.map((s) => (
+          <option key={s}>{s}</option>
+        ))}
+      </select>
+      <nav>
+        <Link href={"/?store=" + store} className={path === "/" ? "on" : ""}>
+          Purchase Orders
+        </Link>
+        <Link href={"/master-list?store=" + store} className={master ? "on" : ""}>
+          Master List
+        </Link>
+      </nav>
+      <span className="spacer" />
+    </>
   );
 }
