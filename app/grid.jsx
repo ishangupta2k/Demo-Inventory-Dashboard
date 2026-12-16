@@ -12,7 +12,6 @@ export function Icon({ name, size = 17 }) {
     back: "M20 12H4m6-6-6 6 6 6",
     undo: "M9 5l-6 6 6 6 M3 11h11a6 6 0 0 1 6 6v2",
     filter: "M3 4h18l-7 8v6l-4 2v-8z",
-    check: "M4 12l5 5L20 6",
     plus: "M4 12h16M12 4v16",
   };
   return (
@@ -196,7 +195,6 @@ export default function Grid({
   footer,
   home = false,
   paginate = true,
-  busy = false,
 }) {
   const [q, setQ] = useState(initialQuery),
     [sort, setSort] = useState([initialSort, descending ? -1 : 1]),
@@ -314,7 +312,7 @@ export default function Grid({
     );
   }
   function paste(e, y, x) {
-    if (!write || busy) return;
+    if (!write) return;
     if (cell && e.target.tagName === "INPUT" && !/[\n\t]/.test(e.clipboardData.getData("text/plain")))
       return;
     e.preventDefault();
@@ -364,7 +362,7 @@ export default function Grid({
       e.preventDefault();
       focus(y + dir[0], x + dir[1]);
     }
-    if ((key === "Enter" || key === "F2") && c.editable && !busy) {
+    if ((key === "Enter" || key === "F2") && c.editable) {
       e.preventDefault();
       setCell([r.id, c.key]);
     }
@@ -402,7 +400,7 @@ export default function Grid({
           </button>
         )}
         {undo && (
-          <button disabled={!undo.enabled || busy} onClick={undo.action}>
+          <button onClick={undo}>
             <Icon name="undo" />
             Review undo…
           </button>
@@ -490,7 +488,7 @@ export default function Grid({
                       onPaste={(e) => paste(e, y, x)}
                       onKeyDown={(e) => keyboard(e, r, c, y, x)}
                       onClick={(e) => {
-                        if (c.editable && !busy && !editing && !e.shiftKey && a === k && b === d)
+                        if (c.editable && !editing && !e.shiftKey && a === k && b === d)
                           setCell([r.id, c.key]);
                       }}
                     >
@@ -498,7 +496,6 @@ export default function Grid({
                         <button
                           className="add-qty"
                           aria-label={c.missingAction + " for " + r.description}
-                          disabled={busy}
                           onClick={() => onMissing(r)}
                         >
                           + Add

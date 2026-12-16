@@ -20,7 +20,7 @@ The demo runs the same screens and the same order math on made-up data for two s
 
 ## How orders are calculated
 
-For each item from a vendor that's due:
+**Recalculate** updates orders for all active vendors using these formulas for each item.
 
 ```text
 target units    = units sold in the sales window / window days × target days
@@ -30,16 +30,16 @@ final cases     = suggested cases + staff adjustment (never below zero)
 
 - Items that sold less than one unit, or have no case size, get no suggestion. A missing case size is flagged for someone to fix.
 - **Linked packs.** A store may sell a 12-pack and the single can separately but only order the 12-pack. Single sales are converted into packs and added to the pack's demand. If the pack shows no stock, the singles on hand count toward it instead.
-- Every vendor has its own schedule (daily or a weekday every N weeks), sales window, target days and inventory credit.
+- Each vendor has its own sales window, target days and inventory credit. The production system also uses the schedule shown in the Vendors tab.
 
 ## How it's built
 
 | | |
 | --- | --- |
-| App | Next.js 16, React 19, Tailwind CSS v4 |
-| Order math | [`lib/ordering.mjs`](lib/ordering.mjs), copied from the production system |
-| Screens | [`app/workbook.jsx`](app/workbook.jsx) and [`app/grid.jsx`](app/grid.jsx), copied from production |
-| Data | [`lib/demo-store.mjs`](lib/demo-store.mjs) stands in for the production Postgres database, with the same validation, version checks and change history |
+| App | Next.js 16, React 19, plain CSS |
+| Order math | [`lib/ordering.mjs`](lib/ordering.mjs) |
+| Screens | [`app/workbook.jsx`](app/workbook.jsx) and [`app/grid.jsx`](app/grid.jsx) |
+| Data | [`lib/demo-store.mjs`](lib/demo-store.mjs) keeps sample data, edits and change history in browser memory |
 | Tests | `npm test` (Node's built-in test runner) |
 | Hosting | Vercel, static. No server, database or accounts. |
 

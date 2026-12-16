@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Grid, { Icon, label, SelectOptions } from "./grid";
@@ -10,25 +10,13 @@ import {
   missingVendor,
   needsAttention,
   needsVendor,
-  resolveLinks,
-  salesDay,
-  warning,
+  dayOptions,
   dayET,
 } from "@/lib/ordering.mjs";
 
-const dayOptions = [
-  "DAILY",
-  "MONDAY",
-  "TUESDAY",
-  "WEDNESDAY",
-  "THURSDAY",
-  "FRIDAY",
-  "SATURDAY",
-  "SUNDAY",
-];
 const stamp = (v) =>
   v
-    ? new Date(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")).toLocaleString("en-US", {
+    ? new Date(v).toLocaleString("en-US", {
         timeZone: "America/New_York",
         month: "short",
         day: "numeric",
@@ -116,17 +104,17 @@ const directory = [
   num("final", "Final cases", 132),
 ];
 
-function Modal({ heading, close, children, busy = false }) {
+function Modal({ heading, close, children }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={(e) => (busy ? e.preventDefault() : close())} aria-label={heading}>
+    <dialog ref={ref} onCancel={close} aria-label={heading}>
       <div className="bar">
         <h2>{heading}</h2>
         <span className="spacer" />
-        <button type="button" className="bare" aria-label="Close" disabled={busy} onClick={close}>
+        <button type="button" className="bare" aria-label="Close" onClick={close}>
           ✕
         </button>
       </div>
@@ -134,10 +122,10 @@ function Modal({ heading, close, children, busy = false }) {
     </dialog>
   );
 }
-function ClearDialog({ store, vendor, count, close, confirm, busy, error }) {
+function ClearDialog({ store, vendor, count, close, confirm, error }) {
   const [word, setWord] = useState("");
   return (
-    <Modal heading="Clear adjustments?" close={close} busy={busy}>
+    <Modal heading="Clear adjustments?" close={close}>
       <p>
         This will clear {count} {count === 1 ? "adjustment" : "adjustments"} for{" "}
         <b>
@@ -150,7 +138,7 @@ function ClearDialog({ store, vendor, count, close, confirm, busy, error }) {
         className="formgrid"
         onSubmit={(e) => {
           e.preventDefault();
-          if (word === "Clear" && !busy) confirm(word);
+          if (word === "Clear") confirm(word);
         }}
       >
         <label className="wide">
@@ -163,7 +151,6 @@ function ClearDialog({ store, vendor, count, close, confirm, busy, error }) {
             spellCheck={false}
             autoCorrect="off"
             value={word}
-            disabled={busy}
             onChange={(e) => setWord(e.target.value)}
           />
         </label>
@@ -174,11 +161,11 @@ function ClearDialog({ store, vendor, count, close, confirm, busy, error }) {
         )}
         <div className="wide bar">
           <span className="spacer" />
-          <button type="button" disabled={busy} onClick={close}>
+          <button type="button" onClick={close}>
             Cancel
           </button>
-          <button className="confirm-clear" type="submit" disabled={busy || word !== "Clear"}>
-            {busy ? "Clearing…" : "Clear Adjustments"}
+          <button className="confirm-clear" type="submit" disabled={word !== "Clear"}>
+            Clear Adjustments
           </button>
         </div>
       </form>
@@ -221,7 +208,7 @@ function ScanInput({ name, title, items, initial }) {
     </div>
   );
 }
-function Editor({ modal, close, write, vendors, items, busy, error }) {
+function Editor({ modal, close, write, vendors, items, error }) {
   const { sheet, row } = modal,
     link = sheet === "links",
     item = sheet === "items";
@@ -254,10 +241,10 @@ function Editor({ modal, close, write, vendors, items, busy, error }) {
       )}
       <form
         className="formgrid"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
           const values = Object.fromEntries(new FormData(e.currentTarget));
-          if (await write([{ row, values }], sheet)) close();
+          if (write([{ row, values }], sheet)) close();
         }}
       >
         {link && (
@@ -299,7 +286,7 @@ function Editor({ modal, close, write, vendors, items, busy, error }) {
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button className="primary" disabled={busy}>
+          <button className="primary">
             Save changes
           </button>
         </div>
@@ -322,18 +309,16 @@ const fieldTitles = Object.fromEntries(
 );
 const displayValue = (v) => label(v) || "(blank)";
 function Differences({ before, after }) {
-  return Object.keys(after)
-    .filter((k) => k !== "fresh")
-    .map((k) => (
-      <div key={k} className="change-line">
-        <strong>{fieldTitles[k] ?? k}</strong>
-        <span>{displayValue(before[k])}</span>
-        <span aria-label="changes to">→</span>
-        <b>{displayValue(after[k])}</b>
-      </div>
-    ));
+  return Object.keys(after).map((k) => (
+    <div key={k} className="change-line">
+      <strong>{fieldTitles[k] ?? k}</strong>
+      <span>{displayValue(before[k])}</span>
+      <span aria-label="changes to">→</span>
+      <b>{displayValue(after[k])}</b>
+    </div>
+  ));
 }
-function UndoPreview({ entry, store, cancel, confirm, busy, error }) {
+function UndoPreview({ entry, store, cancel, confirm, error }) {
   const { batch, sheet } = entry;
   return (
     <>
@@ -355,47 +340,26 @@ function UndoPreview({ entry, store, cancel, confirm, busy, error }) {
       </div>
       {error && <p role="alert">{error}</p>}
       <div className="bar change-footer">
-        <button type="button" onClick={cancel} disabled={busy}>
+        <button type="button" onClick={cancel}>
           Cancel
         </button>
-        <button type="button" className="primary" disabled={busy} onClick={confirm}>
+        <button type="button" className="primary" onClick={confirm}>
           Confirm undo
         </button>
       </div>
     </>
   );
 }
-function History({ store, scan = "", close, write, busy, error, showItem, clearError, batch }) {
+function History({ store, scan = "", close, write, error, showItem, clearError, batch }) {
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const [result, setResult] = useState(null);
   const [preview, setPreview] = useState(null);
-  const loading = result?.search !== search || result?.page !== page;
-  useEffect(() => {
-    let live = true;
-    const timer = setTimeout(
-      async () => {
-        try {
-          const rows = await changesForItems(store, search, scan, page * 50);
-          if (live) setResult({ search, page, rows });
-        } catch {
-          if (live) setResult({ search, page, failed: true });
-        }
-      },
-      search ? 220 : 0,
-    );
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [search, scan, store, page]);
-  const rows = result?.rows || [];
+  const rows = changesForItems(store, search, scan);
   const cancel = () => {
     clearError();
     setPreview(null);
   };
-  const confirm = async () => {
-    if (await write(preview.batch, "items", true)) {
+  const confirm = () => {
+    if (write(preview.batch, "items", true)) {
       if (preview.batch.length === 1) showItem(preview.batch[0].row.scan);
       else close();
     }
@@ -404,10 +368,9 @@ function History({ store, scan = "", close, write, busy, error, showItem, clearE
     <Modal
       heading={preview ? "Review undo" : "Change history"}
       close={preview ? cancel : close}
-      busy={busy}
     >
       {preview ? (
-        <UndoPreview entry={preview} {...{ store, cancel, confirm, busy, error }} />
+        <UndoPreview entry={preview} {...{ store, cancel, confirm, error }} />
       ) : (
         <>
           <p>
@@ -419,86 +382,65 @@ function History({ store, scan = "", close, write, busy, error, showItem, clearE
             aria-label="Search change history"
             placeholder="Search name, barcode, vendor or login"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
+            onChange={(e) => setSearch(e.target.value)}
           />
-          {batch && !scan && !page && !search && !loading && rows.length > 0 && (
+          {batch && !scan && !search && rows.length > 0 && (
             <button onClick={() => setPreview(batch)}>
               Review last edit to {batch.batch.length} items
             </button>
           )}
-          {loading ? (
-            <p>Loading changes…</p>
-          ) : result.failed ? (
-            <p role="alert">Could not load changes. Please reopen history.</p>
-          ) : (
-            <>
-              {!rows.length && (
-                <p>{search ? "No matching changes." : "All values match their original settings."}</p>
-              )}
-              <div key={page + search} className="change-scroll">
-                {rows.slice(0, 50).map(({ scan, description, version, changes }) => (
-                  <section className="history" key={scan}>
-                    <div className="bar">
-                      <strong>
-                        {description} · {scan}
-                      </strong>
-                      <span className="spacer" />
-                      <button type="button" onClick={() => showItem(scan)}>
-                        Show item
-                      </button>
-                    </div>
-                    {changes.map(({ key, original, current, actor, changed }) => (
-                      <div className="history-field" key={key}>
-                        <Differences before={{ [key]: original }} after={{ [key]: current }} />
-                        <div className="bar">
-                          <small>
-                            {stamp(changed)} · {actor}
-                          </small>
-                          <span className="spacer" />
-                          <button
-                            type="button"
-                            className="bare"
-                            onClick={() =>
-                              setPreview({
-                                sheet: "items",
-                                batch: [
-                                  {
-                                    row: { id: scan, scan, description, version, [key]: current },
-                                    values: { [key]: original },
-                                  },
-                                ],
-                              })
-                            }
-                          >
-                            Review undo…
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </section>
-                ))}
-              </div>
-              {(page > 0 || rows.length > 50) && (
-                <div className="bar change-footer">
-                  <button disabled={!page} onClick={() => setPage(page - 1)}>
-                    Newer
-                  </button>
-                  <button disabled={rows.length <= 50} onClick={() => setPage(page + 1)}>
-                    Older
+          {!rows.length && (
+            <p>{search ? "No matching changes." : "All values match their original settings."}</p>
+          )}
+          <div key={search} className="change-scroll">
+            {rows.map(({ scan, description, version, changes }) => (
+              <section className="history" key={scan}>
+                <div className="bar">
+                  <strong>
+                    {description} · {scan}
+                  </strong>
+                  <span className="spacer" />
+                  <button type="button" onClick={() => showItem(scan)}>
+                    Show item
                   </button>
                 </div>
-              )}
-            </>
-          )}
+                {changes.map(({ key, original, current, actor, changed }) => (
+                  <div className="history-field" key={key}>
+                    <Differences before={{ [key]: original }} after={{ [key]: current }} />
+                    <div className="bar">
+                      <small>
+                        {stamp(changed)} · {actor}
+                      </small>
+                      <span className="spacer" />
+                      <button
+                        type="button"
+                        className="bare"
+                        onClick={() =>
+                          setPreview({
+                            sheet: "items",
+                            batch: [
+                              {
+                                row: { id: scan, scan, description, version, [key]: current },
+                                values: { [key]: original },
+                              },
+                            ],
+                          })
+                        }
+                      >
+                        Review undo…
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            ))}
+          </div>
         </>
       )}
     </Modal>
   );
 }
-function Extras({ row, write, busy }) {
+function Extras({ row, write }) {
   const [draft, setDraft] = useState(row.notes);
   return (
     <div className="extras">
@@ -519,7 +461,7 @@ function Extras({ row, write, busy }) {
         <small>Kept until cleared · Excluded from case totals</small>
         <span className="spacer" />
         <button
-          disabled={busy || !draft}
+          disabled={!draft}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             if (confirm("Clear all additional items for this vendor?")) {
@@ -534,16 +476,14 @@ function Extras({ row, write, busy }) {
     </div>
   );
 }
-export default function Workbook({ refresh, store, admin, vendor, tab, data, meta }) {
+export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
   const router = useRouter();
-  const [book, setBook] = useState(data),
-    [view, setView] = useState(tab),
+  const [view, setView] = useState(tab),
     [quick, setQuick] = useState("");
   const [modal, setModal] = useState(null),
-    [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
-  const [history, setHistory] = useState([]);
+  const [last, setLast] = useState(null);
   const [focusItem, setFocusItem] = useState({ scan: "", sequence: 0 });
   function showItem(scan) {
     setModal(null);
@@ -554,19 +494,6 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
     setError("");
     setModal({ sheet: "history", scan });
   }
-  const [today] = useState(() => Date.now());
-  const [loaded, setLoaded] = useState(meta.revision);
-  const revision = useRef(meta.revision),
-    lock = useRef(false);
-  if (loaded !== meta.revision) {
-    setLoaded(meta.revision);
-    setBook(data);
-    setHistory([]);
-    setMessage("Updated");
-  }
-  useEffect(() => {
-    revision.current = meta.revision;
-  }, [meta.revision]);
   const home = view === "home",
     master = !!sheets[view],
     inactive = view === "inactive",
@@ -574,125 +501,69 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
   const vendors = book.vendors.map((v) => v.vendor).sort();
   const issues = (r) => needsAttention(r, book.vendors);
   const url = "/?store=" + store;
-  const masterUrl = "/master-list?store=" + store;
+  const masterUrl = "/master-list/?store=" + store;
   function showModal(sheet, row = { id: "", version: 0 }) {
     setError("");
     setModal({ sheet, row });
   }
-  async function write(
+  function write(
     batch,
     sheet = inactive ? "items" : master ? view : "orders",
     undoing = false,
     clear = null,
   ) {
-    if (lock.current) {
-      setError("Wait for the current save before editing again.");
-      return false;
-    }
-    lock.current = true;
-    setBusy(true);
-    setMessage("Saving…");
     setError("");
-    try {
-      const result = clear
-        ? await clearAdjustments(store, vendor, clear.revision, clear.word)
-        : await save(
-            store,
-            sheet,
-            batch.map(({ row, values }) => ({ id: row.id, version: row.version, values })),
-          );
-      if (result.error) {
-        setError(result.error);
-        setMessage("");
-        return false;
-      }
-      const saved = new Map(result.rows.map((r) => [r.id, r]));
-      if (result.revision === revision.current + 1) revision.current = result.revision;
-      setBook((prev) => {
-        if (order && sheet === "items") {
-          const orders = prev.orders.map((r) =>
-            r.suggested === 0 && saved.has(r.scan) ? { ...r, qty: saved.get(r.scan).qty } : r,
-          );
-          return { ...prev, orders };
-        }
-        const table = prev[sheet].map((r) => {
-          const changed = saved.get(r.id);
-          if (!changed) return r;
-          if (inactive) return { ...r, active: changed.active, version: changed.version };
-          return sheet === "orders" ? { ...changed, qty: r.qty } : changed;
-        });
-        for (const r of saved.values()) if (!prev[sheet].some((x) => x.id === r.id)) table.push(r);
-        return { ...prev, [sheet]: table };
-      });
-      if (undoing) setHistory([]);
-      else if (batch.every((b) => b.row.id) && sheet !== "notes") {
-        const changes = batch.flatMap(({ row, values }) => {
-          const after = saved.get(row.id);
-          if (!after) return [];
-          const keys = Object.keys(values).filter((k) => label(after[k]) !== label(row[k]));
-          return keys.length
-            ? [{ row: after, values: Object.fromEntries(keys.map((k) => [k, row[k] ?? ""])) }]
-            : [];
-        });
-        setHistory(changes.length ? [{ sheet, batch: changes }] : []);
-      } else setHistory([]);
-      const who =
-        batch.length === 1 ? batch[0].row.description || batch[0].row.vendor : batch.length + " rows";
-      setMessage(
-        undoing
-          ? "Restored · " + who
-          : clear
-            ? "Adjustments cleared"
-            : "Saved · " +
-              new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-      );
-      return true;
-    } catch {
-      setError("Save failed. Check the connection and retry.");
+    const result = clear
+      ? clearAdjustments(store, vendor, clear.revision, clear.word)
+      : save(
+          store,
+          sheet,
+          batch.map(({ row, values }) => ({ id: row.id, version: row.version, values })),
+        );
+    if (result.error) {
+      setError(result.error);
       setMessage("");
       return false;
-    } finally {
-      lock.current = false;
-      setBusy(false);
     }
+    const saved = new Map(result.rows.map((r) => [r.id, r]));
+    refresh();
+    if (!undoing && batch.every((b) => b.row.id) && sheet !== "notes") {
+      const changes = batch.flatMap(({ row, values }) => {
+        const after = saved.get(row.id);
+        if (!after) return [];
+        const keys = Object.keys(values).filter((k) => label(after[k]) !== label(row[k]));
+        return keys.length
+          ? [{ row: after, values: Object.fromEntries(keys.map((k) => [k, row[k] ?? ""])) }]
+          : [];
+      });
+      setLast(changes.length ? { sheet, batch: changes } : null);
+    } else setLast(null);
+    const who =
+      batch.length === 1 ? batch[0].row.description || batch[0].row.vendor : batch.length + " rows";
+    setMessage(
+      undoing
+        ? "Restored · " + who
+        : clear
+          ? "Adjustments cleared"
+          : "Saved · " +
+            new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    );
+    return true;
   }
-  const last = history.at(-1);
-  const undo = last && {
-    enabled: true,
-    action: () => {
-      setError("");
-      setModal({ sheet: "preview", entry: last });
-    },
-  };
-  async function correct(r) {
-    const item = await itemDetails(store, r.scan);
+  function previewUndo() {
+    setError("");
+    setModal({ sheet: "preview", entry: last });
+  }
+  function correct(r) {
+    const item = itemDetails(store, r.scan);
     if (item) showModal("items", item);
     else setError("Item no longer available.");
   }
-  const tables = useMemo(() => {
-    const items = book.items.map((i) => ({ ...i })),
-      links = resolveLinks(items, book.links);
-    const orders = book.orders.map((o) => ({
-      ...o,
-      final: finalQty(o),
-      check: 0.9 * o.inventory - o.target,
-    }));
-    return { items, links, orders };
-  }, [book]);
-  const homeWarning =
-    (meta.date !== salesDay(meta.inventoryDate)
-      ? "Check sales before ordering. Inventory dated " +
-        meta.inventoryDate +
-        " needs sales through " +
-        salesDay(meta.inventoryDate) +
-        ". The loaded sales end on " +
-        meta.date +
-        "."
-      : "") ||
-    meta.failure ||
-    (warning(store, meta.inventoryDate, new Date(today))
-      ? "Morning reports are overdue. Showing the last successful update."
-      : "");
+  const orders = book.orders.map((o) => ({
+    ...o,
+    final: finalQty(o),
+    check: 0.9 * o.inventory - o.target,
+  }));
   const vcol = col("vendor", "Vendor Name", 240, {
     options: vendors,
     warn: (r) => r.active !== false && missingVendor(r.vendor),
@@ -729,9 +600,9 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
         ["Sales window", current.window + " days"],
         ["Target", current.target + " days"],
         ["Inventory credit", current.credit],
-        ["Review items", tables.orders.length],
-        ["Suggested cases", tables.orders.reduce((n, r) => n + r.suggested, 0)],
-        ["Final cases", tables.orders.reduce((n, r) => n + r.final, 0)],
+        ["Review items", orders.length],
+        ["Suggested cases", orders.reduce((n, r) => n + r.suggested, 0)],
+        ["Final cases", orders.reduce((n, r) => n + r.final, 0)],
       ]
     : [];
   const result = {
@@ -745,34 +616,34 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
         col("vendor", "Vendor", 175),
         col("department", "Department", 157),
       ],
-      inactive ? book.items.filter((r) => !r.active) : [],
+      book.items,
       "units",
     ],
     items: [
       enabled(itemCols, editableItemFields),
       quick === "issues"
-        ? tables.items.filter(issues)
+        ? book.items.filter(issues)
         : quick === "vendor"
-          ? tables.items.filter(needsVendor)
-          : tables.items,
+          ? book.items.filter(needsVendor)
+          : book.items,
       "description",
     ],
     vendors: [
-      enabled([...settings, updated], admin ? settings.slice(1).map((c) => c.key) : []),
+      enabled([...settings, updated], settings.slice(1).map((c) => c.key)),
       book.vendors,
       "vendor",
     ],
-    links: [enabled(linkCols, ["vendor", "ratio", "notes"]), tables.links, "vendor"],
-    review: [review, tables.orders.filter((r) => !quick || r.final > 0), "description"],
+    links: [enabled(linkCols, ["vendor", "ratio", "notes"]), book.links, "vendor"],
+    review: [review, orders.filter((r) => !quick || r.final > 0), "description"],
     final: [
       [orderDescription, final, orderQty, remarks, sku, scan],
-      tables.orders.filter((r) => r.final > 0),
+      orders.filter((r) => r.final > 0),
       "description",
     ],
-    top: [[orderDescription, scan, inventory, sales], tables.orders.filter((r) => r.sales > 0), "sales"],
+    top: [[orderDescription, scan, inventory, sales], orders.filter((r) => r.sales > 0), "sales"],
     blocked: [
       [orderDescription, scan, orderQty, inventory, sales, col("blocked", "Reason", 280)],
-      tables.orders.filter((r) => r.blocked),
+      orders.filter((r) => r.blocked),
       "description",
     ],
     detail: [
@@ -789,7 +660,7 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
         target,
         suggested,
       ],
-      tables.orders,
+      orders,
       "description",
     ],
     summary: [
@@ -798,7 +669,7 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
       "id",
     ],
   }[view];
-  const editable = (master && (view !== "vendors" || admin)) || view === "review";
+  const editable = master || view === "review";
   const [columns, rows, sort] = result;
   const adjusted = book.orders.filter((r) => r.adjustment != null);
   return (
@@ -817,31 +688,25 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
         {!master && (
           <span className="muted stamp">
             <Icon name="clock" />
-            Sales · {meta.date}{" "}
-            {meta.inventoryDate !== meta.date && " · Inventory · " + meta.inventoryDate}
+            Sales · {meta.date} · Inventory · {meta.inventoryDate}
             {home ? "  ·  Updated " + stamp(meta.refreshed) : ""}
           </span>
         )}
-        {home && admin && (
+        {home && (
           <button
-            title="Recalculate from the latest imported data"
-            disabled={busy}
-            onClick={async () => {
+            title="Recalculate from the sample data"
+            onClick={() => {
               if (
                 !confirm(
-                  "Recalculate all vendor orders from the last imported report? Adjustments and remarks will be kept.",
+                  "Recalculate all vendor orders from the sample data? Adjustments and remarks will be kept.",
                 )
               )
                 return;
-              setBusy(true);
-              try {
-                const r = await run(store);
-                if (r.error) setError(r.error);
-                else refresh();
-              } catch {
-                setError("Could not recalculate. Try again.");
-              } finally {
-                setBusy(false);
+              const result = run(store);
+              setError(result.error || "");
+              if (!result.error) {
+                refresh();
+                setMessage("Updated");
               }
             }}
           >
@@ -849,17 +714,6 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
           </button>
         )}
       </div>
-      {home && (homeWarning || book.gaps?.length > 0) && (
-        <div className="warning">
-          {homeWarning && <div>{homeWarning}</div>}
-          {book.gaps?.length > 0 && (
-            <div>
-              Missing sales for {book.gaps.slice(0, 5).join(", ")}
-              {book.gaps.length > 5 ? " and other dates" : ""}. Suggested quantities may be too low.
-            </div>
-          )}
-        </div>
-      )}
       {error && !modal && (
         <div className="warning" role="alert">
           {error}{" "}
@@ -900,13 +754,7 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
           )}
         </div>
       )}
-      {view === "vendors" && (
-        <p className="muted">
-          {admin
-            ? "Settings apply on the next calculation."
-            : "Only an administrator can change vendor settings."}
-        </p>
-      )}
+      {view === "vendors" && <p className="muted">Settings apply on the next calculation.</p>}
       <Grid
         key={view + focusItem.sequence}
         initialQuery={view === "items" ? focusItem.scan : ""}
@@ -926,17 +774,16 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
         }
         home={home}
         paginate={!order}
-        busy={busy}
         onMissing={order ? correct : null}
-        undo={editable && view !== "items" ? undo : null}
+        undo={editable && view !== "items" && last ? previewUndo : null}
         toolbarEnd={
           order && (
             <button
               className="btn-danger clear-adjustments"
-              disabled={busy || !adjusted.length}
+              disabled={!adjusted.length}
               onClick={() => {
                 setError("");
-                setModal({ sheet: "clear", revision: revision.current, adjusted });
+                setModal({ sheet: "clear", revision: meta.revision, adjusted });
               }}
             >
               Clear Adjustments
@@ -949,7 +796,7 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
         write={editable ? write : null}
         footer={
           view === "final" && book.notes[0] ? (
-            <Extras key={book.notes[0].version} row={book.notes[0]} write={write} busy={busy} />
+            <Extras key={book.notes[0].version} row={book.notes[0]} write={write} />
           ) : null
         }
       >
@@ -972,7 +819,7 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
             </button>
           ))}
         {view === "items" && (
-          <button type="button" disabled={busy} onClick={() => openHistory()}>
+          <button type="button" onClick={() => openHistory()}>
             <Icon name="clock" /> Change history
           </button>
         )}
@@ -982,7 +829,7 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
             Link items
           </button>
         )}
-        {view === "vendors" && admin && (
+        {view === "vendors" && (
           <button className="primary" onClick={() => showModal("vendors")}>
             <Icon name="plus" />
             Add vendor
@@ -996,38 +843,38 @@ export default function Workbook({ refresh, store, admin, vendor, tab, data, met
       </Grid>
       {modal?.sheet === "clear" ? (
         <ClearDialog
-          {...{ store, vendor, busy, error }}
+          {...{ store, vendor, error }}
           count={modal.adjusted.length}
           close={() => setModal(null)}
-          confirm={async (word) => {
+          confirm={(word) => {
             const batch = modal.adjusted.map((row) => ({ row, values: { adjustment: null } }));
-            if (await write(batch, "orders", false, { word, revision: modal.revision })) setModal(null);
+            if (write(batch, "orders", false, { word, revision: modal.revision })) setModal(null);
           }}
         />
       ) : modal?.sheet === "history" ? (
         <History
           {...modal}
-          {...{ store, busy, error, write, showItem }}
+          {...{ store, error, write, showItem }}
           clearError={() => setError("")}
           batch={last?.sheet === "items" && last.batch.length > 1 ? last : null}
           close={() => setModal(null)}
         />
       ) : modal?.sheet === "preview" ? (
-        <Modal heading="Review undo" close={() => setModal(null)} busy={busy}>
+        <Modal heading="Review undo" close={() => setModal(null)}>
           <UndoPreview
-            {...{ store, busy, error }}
+            {...{ store, error }}
             entry={modal.entry}
             cancel={() => setModal(null)}
-            confirm={async () => {
-              if (await write(modal.entry.batch, modal.entry.sheet, true)) setModal(null);
+            confirm={() => {
+              if (write(modal.entry.batch, modal.entry.sheet, true)) setModal(null);
             }}
           />
         </Modal>
       ) : (
         modal && (
           <Editor
-            {...{ modal, busy, error, write, vendors }}
-            items={tables.items}
+            {...{ modal, error, write, vendors }}
+            items={book.items}
             close={() => setModal(null)}
           />
         )

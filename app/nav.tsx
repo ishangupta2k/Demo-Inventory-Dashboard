@@ -15,7 +15,7 @@ export default function Nav() {
         className="store"
         aria-label="Switch store"
         value={store}
-        onChange={(e) => router.push((master ? "/master-list" : "/") + "?store=" + e.target.value)}
+        onChange={(e) => router.push((master ? "/master-list/" : "/") + "?store=" + e.target.value)}
       >
         {stores.map((s) => (
           <option key={s}>{s}</option>
@@ -25,7 +25,7 @@ export default function Nav() {
         <Link href={"/?store=" + store} className={path === "/" ? "on" : ""}>
           Purchase Orders
         </Link>
-        <Link href={"/master-list?store=" + store} className={master ? "on" : ""}>
+        <Link href={"/master-list/?store=" + store} className={master ? "on" : ""}>
           Master List
         </Link>
       </nav>
