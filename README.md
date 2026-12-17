@@ -38,7 +38,7 @@ final cases     = suggested cases + staff adjustment (never below zero)
 | --- | --- |
 | App | Next.js 16, React 19, plain CSS |
 | Order math | [`lib/ordering.mjs`](lib/ordering.mjs) |
-| Screens | [`app/workbook.jsx`](app/workbook.jsx) and [`app/grid.jsx`](app/grid.jsx) |
+| Screens | [`app/workbook.jsx`](app/workbook.jsx) and [`app/grid.jsx`](app/grid.jsx), with KPI tiles and charts in [`app/dashboard.jsx`](app/dashboard.jsx) (plain SVG and CSS) |
 | Data | [`lib/demo-store.mjs`](lib/demo-store.mjs) keeps sample data, edits and change history in browser memory |
 | Tests | `npm test` (Node's built-in test runner) |
 | Hosting | Vercel, static. No server, database or accounts. |

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Grid, { Icon, label, SelectOptions } from "./grid";
+import { HomeBoard, VendorStrip, MasterStrip } from "./dashboard";
 import { save, itemDetails, changesForItems, run, clearAdjustments } from "@/lib/demo-store.mjs";
 import {
   editableItemFields,
@@ -47,7 +48,8 @@ const scan = col("scan", "Scan Code", 154),
 const qty = num("qty", "Case Qty", 112),
   inventory = num("inventory", "Inventory", 116),
   sales = num("sales", "Sales", 93),
-  target = num("target", "Target", 99);
+  target = num("target", "Target", 99),
+  salesBar = { ...sales, bar: true };
 const missingCaseQty = (r) => !r.qty;
 const orderDescription = { ...description, warn: missingCaseQty };
 const orderQty = { ...qty, warn: missingCaseQty, missingAction: "Add case qty" };
@@ -84,7 +86,7 @@ const review = [
   sku,
   orderDescription,
   inventory,
-  sales,
+  salesBar,
   target,
   suggested,
   { ...adj, editable: true },
@@ -101,7 +103,7 @@ const directory = [
   col("vendor", "Vendor", 330),
   num("suggested", "Suggested cases", 166),
   { ...num("adjustment", "Adjustments", 148), format: (v) => (v > 0 ? "+" + v : String(v)) },
-  num("final", "Final cases", 132),
+  { ...num("final", "Final cases", 160), bar: true },
 ];
 
 function Modal({ heading, close, children }) {
@@ -393,7 +395,7 @@ function History({ store, scan = "", close, write, error, showItem, clearError, 
             <p>{search ? "No matching changes." : "All values match their original settings."}</p>
           )}
           <div key={search} className="change-scroll">
-            {rows.map(({ scan, description, version, changes }) => (
+            {rows.map(({ scan, description, changes }) => (
               <section className="history" key={scan}>
                 <div className="bar">
                   <strong>
@@ -420,7 +422,7 @@ function History({ store, scan = "", close, write, error, showItem, clearError, 
                             sheet: "items",
                             batch: [
                               {
-                                row: { id: scan, scan, description, version, [key]: current },
+                                row: { id: scan, scan, description, [key]: current },
                                 values: { [key]: original },
                               },
                             ],
@@ -502,7 +504,7 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
   const issues = (r) => needsAttention(r, book.vendors);
   const url = "/?store=" + store;
   const masterUrl = "/master-list/?store=" + store;
-  function showModal(sheet, row = { id: "", version: 0 }) {
+  function showModal(sheet, row = { id: "" }) {
     setError("");
     setModal({ sheet, row });
   }
@@ -514,11 +516,11 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
   ) {
     setError("");
     const result = clear
-      ? clearAdjustments(store, vendor, clear.revision, clear.word)
+      ? clearAdjustments(store, vendor, clear.word)
       : save(
           store,
           sheet,
-          batch.map(({ row, values }) => ({ id: row.id, version: row.version, values })),
+          batch.map(({ row, values }) => ({ id: row.id, values })),
         );
     if (result.error) {
       setError(result.error);
@@ -640,7 +642,7 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
       orders.filter((r) => r.final > 0),
       "description",
     ],
-    top: [[orderDescription, scan, inventory, sales], orders.filter((r) => r.sales > 0), "sales"],
+    top: [[orderDescription, scan, inventory, salesBar], orders.filter((r) => r.sales > 0), "sales"],
     blocked: [
       [orderDescription, scan, orderQty, inventory, sales, col("blocked", "Reason", 280)],
       orders.filter((r) => r.blocked),
@@ -727,6 +729,9 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
           </button>
         </div>
       )}
+      {home && <HomeBoard store={store} vendors={book.vendors} meta={meta} />}
+      {order && <VendorStrip store={store} vendor={vendor} orders={orders} />}
+      {master && <MasterStrip store={store} />}
       {!home && (
         <div className="tabs">
           {Object.entries(master ? sheets : titles).map(([k, t]) =>
@@ -783,7 +788,7 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
               disabled={!adjusted.length}
               onClick={() => {
                 setError("");
-                setModal({ sheet: "clear", revision: meta.revision, adjusted });
+                setModal({ sheet: "clear", adjusted });
               }}
             >
               Clear Adjustments
@@ -796,7 +801,7 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
         write={editable ? write : null}
         footer={
           view === "final" && book.notes[0] ? (
-            <Extras key={book.notes[0].version} row={book.notes[0]} write={write} />
+            <Extras key={book.notes[0].notes} row={book.notes[0]} write={write} />
           ) : null
         }
       >
@@ -848,7 +853,7 @@ export default function Workbook({ refresh, store, vendor, tab, book, meta }) {
           close={() => setModal(null)}
           confirm={(word) => {
             const batch = modal.adjusted.map((row) => ({ row, values: { adjustment: null } }));
-            if (write(batch, "orders", false, { word, revision: modal.revision })) setModal(null);
+            if (write(batch, "orders", false, { word })) setModal(null);
           }}
         />
       ) : modal?.sheet === "history" ? (

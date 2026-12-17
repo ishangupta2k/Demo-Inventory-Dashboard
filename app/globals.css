@@ -24,7 +24,7 @@ textarea {
 }
 body {
   color: var(--ink);
-  background: white;
+  background: #f4f7fa;
   font:
     14px/1.4 -apple-system,
     BlinkMacSystemFont,
@@ -231,6 +231,7 @@ button[aria-pressed="true"] {
   border: 1px solid #bbcbd6;
   border-radius: 7px;
   color: var(--muted);
+  background: white;
 }
 .search input {
   min-width: 0;
@@ -279,6 +280,7 @@ textarea::placeholder {
   flex: 1;
   border: 1px solid #bdced9;
   border-radius: 9px;
+  background: white;
   scroll-padding: 52px 8px 8px;
   overscroll-behavior: contain;
 }
@@ -391,7 +393,7 @@ textarea::placeholder {
   background: #fff6d6;
 }
 .sheet tbody tr:hover td {
-  background: #edf6fd;
+  background-color: #edf6fd;
 }
 .workbook .sheet td.description.missing,
 .workbook:not(.items) .sheet td.qty.missing {
@@ -675,10 +677,6 @@ dialog[aria-label="Review undo"] {
   padding: 14px 0 6px;
   gap: 8px;
 }
-.history small {
-  color: var(--muted);
-  font-size: 13px;
-}
 .change-line {
   display: grid;
   grid-template-columns: 1fr 1.5fr auto 1.5fr;
@@ -708,6 +706,7 @@ dialog[aria-label="Review undo"] {
   border: 1px solid var(--line);
   border-left: 4px solid var(--primary);
   border-radius: 8px;
+  background: white;
   padding: 12px 18px;
   margin-bottom: 16px;
   max-width: 900px;
@@ -726,4 +725,205 @@ dialog[aria-label="Review undo"] {
 }
 .intro li {
   margin: 4px 0;
+}
+
+.workbook.home {
+  height: auto;
+}
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+  flex: none;
+}
+.tiles {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.tile,
+.panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: inset 3px 0 0 var(--edge, transparent), 0 1px 2px #0c304d0d;
+}
+.tile {
+  --edge: var(--blue);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 14px;
+}
+.tile span,
+.panel h3 {
+  margin-right: auto;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tile b {
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.tile small {
+  font-size: 12px;
+}
+.tile.accent {
+  --edge: var(--green);
+}
+.tile.warn {
+  --edge: #d97706;
+}
+.tile.accent b,
+.tile.warn b {
+  color: var(--edge);
+}
+.strip {
+  flex-direction: row;
+}
+.tile.spark {
+  width: 230px;
+  justify-content: space-between;
+}
+.panels {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px;
+}
+.panel {
+  padding: 14px 16px;
+}
+.panel h3 {
+  margin-right: auto;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 0 10px;
+}
+.legend i,
+.track i {
+  border-radius: 2px;
+  background: var(--blue);
+}
+.legend .ghost,
+.track .ghost {
+  background: #bcd5ea;
+}
+.hbar {
+  display: grid;
+  grid-template-columns: minmax(120px, 210px) 1fr 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  border-radius: 6px;
+}
+.hbar:hover {
+  background: #f1f6fa;
+}
+.hbar span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hbar b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  position: relative;
+  height: 14px;
+  background: #eef3f7;
+  border-radius: 4px;
+}
+.track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.up {
+  font-weight: 650;
+  color: var(--green);
+}
+.up.down {
+  color: var(--danger);
+}
+.chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.axis,
+.dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.axis {
+  flex-direction: column;
+}
+.dates {
+  margin: 4px 0 0 32px;
+}
+.trend {
+  width: 100%;
+  height: 170px;
+}
+.trend.mini {
+  height: 38px;
+}
+.trend line {
+  stroke: #e3eaf0;
+  vector-effect: non-scaling-stroke;
+}
+.trend .area {
+  fill: #1c507c17;
+}
+.trend .daily {
+  fill: none;
+  stroke: #9fc0dc;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.trend .line {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.sheet td.databar {
+  background-image: linear-gradient(90deg, #a9cbe6 var(--bar), #e9f0f5 0);
+  background-repeat: no-repeat;
+  background-size: calc(100% - 26px) 4px;
+  background-position: 12px calc(100% - 6px);
+}
+.sheet td.final.databar {
+  background-image: linear-gradient(90deg, #4fb184 var(--bar), #cfeadb 0);
+}
+@media (max-width: 900px) {
+  .panels,
+  .strip {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+  .tile.spark {
+    width: auto;
+  }
 }

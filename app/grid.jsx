@@ -258,6 +258,9 @@ export default function Grid({
     p = Math.min(page, max),
     visible = max > 0 ? sorted.slice(p * per, (p + 1) * per) : sorted;
   const totalWidth = sizesPx.reduce((a, b) => a + b, 0);
+  const peaks = Object.fromEntries(
+    columns.filter((c) => c.bar).map((c) => [c.key, Math.max(1, ...rows.map((r) => r[c.key] || 0))]),
+  );
   function filter(c, e) {
     const rect = e.currentTarget.getBoundingClientRect();
     const position = {
@@ -464,7 +467,9 @@ export default function Grid({
                       data-cell={y + "-" + x}
                       tabIndex={0}
                       title={String(value)}
+                      style={c.bar ? { "--bar": ((r[c.key] || 0) / peaks[c.key]) * 100 + "%" } : undefined}
                       className={[
+                        c.bar ? "databar" : "",
                         c.num ? "num" : "",
                         c.key,
                         c.editable ? "editable" : "",
