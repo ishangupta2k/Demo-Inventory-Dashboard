@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="demo-banner">
           Live demo with made-up data. Edits stay in your browser and reset when you refresh.
         </div>
-        <header className="top">
+        <header className="topbar">
           <Suspense>
             <Nav />
           </Suspense>
